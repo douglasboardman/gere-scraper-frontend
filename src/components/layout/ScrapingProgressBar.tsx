@@ -1,4 +1,6 @@
-import { useState, useEffect } from 'react'
+import { documentalApi } from '@/api/importacao-documental.api'
+import { ImportacaoDocumentalWizard } from '@/components/contratacao/ImportacaoDocumentalWizard'
+import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { X, Loader2, CheckCircle2, AlertCircle, AlertTriangle } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
@@ -37,14 +39,35 @@ const MODALIDADE_LABELS: Record<string, string> = {
 
 export function ScrapingProgressBar() {
   const navigate = useNavigate()
-  const { activeJobId, setActiveJobId, activeJobFormData } = useAuthStore()
+  const { user, activeJobId, setActiveJobId, activeJobFormData } = useAuthStore()
   const [minimized, setMinimized] = useState(false)
   const [notFoundDialogOpen, setNotFoundDialogOpen] = useState(false)
   const [naoParticipanteDialogOpen, setNaoParticipanteDialogOpen] = useState(false)
   const [fonteIndisponivelDialogOpen, setFonteIndisponivelDialogOpen] = useState(false)
+  const [documentalOpen, setDocumentalOpen] = useState(false)
+  const [documentalJobId, setDocumentalJobId] = useState<string | null>(null)
+  const retomadas = useRef(new Set<string>())
   const queryClient = useQueryClient()
   const { progresso, itensProcessados, totalItens, atasProcessadas, atasTotal, mensagem, status, errorCode, isActive } =
     useJobStream(activeJobId)
+
+  useEffect(() => {
+    if (!user || !['admin', 'gestor_orgao', 'gestor_unidade', 'gestor_contratacoes'].includes(user.role)) return
+    let ativo = true
+    documentalApi.retomar().then(s => {
+      if (!ativo) return
+      if (!s) { setDocumentalJobId(null); return }
+      const atual = useAuthStore.getState().activeJobId
+      const pertence = !atual || atual === s.jobId || atual === s.novoJobId
+      if (!pertence) return
+      setDocumentalJobId(s.jobId)
+      if (!retomadas.current.has(s.jobId)) {
+        retomadas.current.add(s.jobId)
+        setActiveJobId(s.novoJobId || s.jobId); setFonteIndisponivelDialogOpen(false); setDocumentalOpen(true)
+      }
+    }).catch(() => {})
+    return () => { ativo = false }
+  }, [user?.id, activeJobId, status])
 
   useEffect(() => {
     if (status === 'completed' || status === 'failed') {
@@ -64,10 +87,10 @@ export function ScrapingProgressBar() {
     if (status === 'failed' && errorCode === 'UASG_NAO_PARTICIPANTE') {
       setNaoParticipanteDialogOpen(true)
     }
-    if (status === 'failed' && errorCode === 'FONTE_EXTERNA_INDISPONIVEL') {
+    if (!documentalJobId && status === 'failed' && ['FONTE_EXTERNA_INDISPONIVEL', 'CONTRATOS_GOV_INDISPONIVEL'].includes(errorCode || '')) {
       setFonteIndisponivelDialogOpen(true)
     }
-  }, [status, errorCode])
+  }, [status, errorCode, documentalJobId])
 
   const handleNotFoundDialogClose = () => {
     setNotFoundDialogOpen(false)
@@ -91,7 +114,7 @@ export function ScrapingProgressBar() {
   }
 
   // Don't render if no active job
-  if (!activeJobId) return null
+  if (!activeJobId && !documentalJobId) return null
 
   // When the "not a participant" dialog is open, render only the dialog (no progress bar)
   if (naoParticipanteDialogOpen) {
@@ -122,6 +145,10 @@ export function ScrapingProgressBar() {
     )
   }
 
+  if (documentalOpen) return <ImportacaoDocumentalWizard jobId={documentalJobId || activeJobId!} onClose={() => {
+    setDocumentalOpen(false); setFonteIndisponivelDialogOpen(false)
+  }} onImportar={jobId => { setDocumentalOpen(false); setFonteIndisponivelDialogOpen(false); setActiveJobId(jobId) }} />
+
   if (fonteIndisponivelDialogOpen) {
     return (
       <Dialog open onOpenChange={(open) => { if (!open) handleFonteIndisponivelDialogClose() }}>
@@ -129,17 +156,19 @@ export function ScrapingProgressBar() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-amber-600">
               <AlertTriangle className="h-5 w-5" />
-              Fonte oficial indisponível
+              Importação cancelada
             </DialogTitle>
             <DialogDescription className="text-sm text-muted-foreground">
-              {mensagem || 'Não foi possível consultar as fontes oficiais necessárias para confirmar a participação da unidade.'}
+              {mensagem || 'A fonte oficial de dados está temporariamente indisponível. A importação foi interrompida porque não foi possível confirmar os dados necessários.'}
             </DialogDescription>
           </DialogHeader>
           <p className="text-sm text-muted-foreground">
-            A importação não foi concluída e a unidade não foi marcada como não participante. Tente novamente mais tarde.
+            Tente importar novamente quando o serviço oficial estiver disponível. A indisponibilidade da fonte não significa que a unidade não seja participante da contratação.
           </p>
-          <DialogFooter>
-            <Button onClick={handleFonteIndisponivelDialogClose}>Fechar</Button>
+          {errorCode === 'CONTRATOS_GOV_INDISPONIVEL' && <p className="font-medium">Deseja fazer levantamento a partir de documentação publicada?</p>}
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={handleFonteIndisponivelDialogClose}>{errorCode === 'CONTRATOS_GOV_INDISPONIVEL' ? 'Não, fechar' : 'Fechar'}</Button>
+            {errorCode === 'CONTRATOS_GOV_INDISPONIVEL' && <Button onClick={() => { setFonteIndisponivelDialogOpen(false); setDocumentalJobId(activeJobId); if (activeJobId) retomadas.current.add(activeJobId); setDocumentalOpen(true) }}>Sim, iniciar levantamento</Button>}
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -202,7 +231,7 @@ export function ScrapingProgressBar() {
                       ? 'Importação concluída!'
                       : isFailed
                       ? 'Erro no processamento'
-                      : `Processando: ${mensagem || 'Aguarde...'}`}
+                      : !activeJobId && documentalJobId ? 'Conferência documental pendente' : `Processando: ${mensagem || 'Aguarde...'}`}
                   </p>
                   <div className="text-xs text-gray-400 ml-4 shrink-0">
                     {atasTotal > 0 && (
@@ -225,13 +254,17 @@ export function ScrapingProgressBar() {
                     isFailed ? 'bg-red-700 [&>div]:bg-red-400' : 'bg-white/20 [&>div]:bg-green-400'
                   )}
                 />
-                {isCompleted && activeJobFormData && (
+                {isFailed && mensagem && <p role="alert" className="mt-1 text-sm text-red-100">{mensagem}</p>}
+              {isCompleted && activeJobFormData && (
                   <p className="mt-1 text-xs text-gray-300">
                     Contratação {displayNumEdital(activeJobFormData.identContratacao)} · UASG gestora {activeJobFormData.uasgUnGestora}
                   </p>
                 )}
               </div>
 
+              {documentalJobId && !isActive && <Button size="sm" variant="secondary" onClick={() => {
+                if (!activeJobId) setActiveJobId(documentalJobId); setDocumentalOpen(true); setFonteIndisponivelDialogOpen(false)
+              }}>Retomar conferência</Button>}
               {isCompleted && activeJobFormData && (
                 <Button
                   size="sm"

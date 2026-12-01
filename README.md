@@ -55,6 +55,13 @@ e todos os status. Uma tentativa de importar dados já existentes para a partici
 mostra um aviso persistente com “Abrir contratação”. A conclusão da importação
 também oferece esse acesso e reabre o acompanhamento caso tenha sido minimizado.
 
+Quando a fonte oficial necessária à importação está em manutenção ou não permite
+confirmar os dados, o acompanhamento apresenta **Importação cancelada**, com a
+mensagem do backend e orientação para tentar novamente quando o serviço voltar.
+A falha não é apresentada como sucesso nem como ausência de participação. O
+aviso usa `FONTE_EXTERNA_INDISPONIVEL` e permanece disponível se o cliente se
+conectar depois do encerramento do job; SSE continua com Bearer no cabeçalho.
+
 ### Atas e itens
 
 Listagens e detalhes permitem navegar pelo encadeamento da contratação e, conforme perfil e estado, revisar descrições e disponibilidade.
@@ -266,3 +273,16 @@ Alterar uma busca ou filtro inicia uma nova pesquisa na primeira página. Se uma
 Em **Atas → Preparação de atas**, o gestor do órgão pode conferir o histórico do pregão, validar e importar pacotes e baixar os arquivos originais de cada rodada. O backend verifica a UASG da conta. O frontend de produção usa o proxy relativo `/api` do Apache.
 
 Na rodada importada, o gestor do órgão informa o número, o início e o fim da vigência publicados para cada ata e aciona **Homologar Importação**. A barra acompanha a consolidação no servidor. A página recupera o andamento ao ser reaberta. As demais atas da rodada continuam disponíveis para homologação individual.
+
+### Alternativa documental na importação
+
+`ScrapingProgressBar` oferece o levantamento documental quando o job normal
+termina com `CONTRATOS_GOV_INDISPONIVEL`. `ImportacaoDocumentalWizard` apresenta
+as quatro etapas: documentos, extração/modelo, unidade e conferência paginada.
+O botão Importar depende da declaração de conferência; somente essa ação cria
+o novo job. A sessão pode ser retomada após recarregar a página. Todas as
+requisições usam o cliente autenticado existente, sem token em URL.
+
+É necessário publicar em conjunto o backend com as rotas
+`/api/importacoes-documentais` e sua migration. O build permanece estático;
+nenhuma dependência de Vite ou Docker foi adicionada à execução em produção.
