@@ -75,7 +75,9 @@ export interface IContratacao {
   modContratacao?: string
   numEdital?: string
   objeto?: string
+  identUnidadeBeneficiaria?: string
   uasgsParticipantes?: string[]
+  unidadesParticipantes?: { identificador: string | null; uasg: string; nome?: string; codigoInstitucional?: string | null; status?: StatusElemContratacaoAlt }[]
   amparoLegal?: AmparoLegal
   iniVigencia?: string
   fimVigencia?: string
@@ -182,6 +184,7 @@ export interface IFornecimento {
   cnpjFornecedor?: string | null
   nomeUnParticipante?: string
   uasgUnParticipante: string
+  identUnidadeBeneficiaria?: string | null
   qtdAutorizada?: number
   qtdUtilizada?: number
   saldoDisponivel?: number
@@ -246,6 +249,7 @@ export interface IContrato {
   identContratacao: string | IContratacao
   contratacao?: IContratacao
   objeto?: string
+  identUnidadeResponsavel?: string | null
   uasgContratante: string
   unGestoraOrigemContrato?: string
   identFornecedor: string
@@ -332,14 +336,18 @@ export interface ImportarContratoResponse {
 
 export interface IUnidade {
   identificador: string
-  idContratos: string
+  idContratos: string | null
   uasg: string
-  cnpj: string
+  cnpj: string | null
   nome: string
   nomeAbrev: string
   localidade: string
   codGestao: string
-  codUorg: string
+  codUorg: string | null
+  codigoInstitucional?: string | null
+  cidade?: string | null
+  nomeReferenciaAta?: string | null
+  identUnidadeTitular?: string | null
   createdAt: string
   updatedAt: string
 }
@@ -501,7 +509,9 @@ export interface CriarContratacaoData {
   uasgUnGestora: string
   modalidade: ModalidadeContratacao
   amparoLegal: AmparoLegal
+  identUnidadeParticipante?: string
   uasgParticipante?: string
+  usarDocumentacao?: boolean
 }
 
 export interface CriarRequisicaoData {
@@ -522,6 +532,7 @@ export interface CriarItemRequisicaoData {
 export interface CriarContratoData {
   identContratacao: string
   numContrato: string
+  identUnidadeResponsavel?: string
   uasgContratante: string
   unGestoraOrigemContrato?: string
   cnpjContratado: string

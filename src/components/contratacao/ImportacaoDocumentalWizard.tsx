@@ -44,7 +44,7 @@ export function ImportacaoDocumentalWizard({
 }) {
   const [id, setId] = useState<string | null>(null);
   const [etapa, setEtapa] = useState(0);
-  const [cidade, setCidade] = useState('');
+  const [beneficiaria, setBeneficiaria] = useState('');
   const [pagina, setPagina] = useState(1);
   const [aceite, setAceite] = useState(false);
   const [ocupado, setOcupado] = useState(false);
@@ -55,7 +55,7 @@ export function ImportacaoDocumentalWizard({
     let cancelado = false;
     setId(null);
     setEtapa(0);
-    setCidade('');
+    setBeneficiaria('');
     setAceite(false);
     setOcupado(true);
     setErro('');
@@ -86,7 +86,7 @@ export function ImportacaoDocumentalWizard({
     if (['DOCUMENTOS', 'EXTRAINDO', 'FALHA_EXTRACAO'].includes(s.status))
       setEtapa(1);
     if (s.status === 'FALHA_IMPORTACAO' && s.cidade) {
-      setCidade(s.cidade); setEtapa(3);
+      setBeneficiaria(s.unidade.identificador); setEtapa(3);
     } else if (['PRONTA', 'FALHA_IMPORTACAO'].includes(s.status))
       setEtapa((e) => Math.max(e, 2));
     if (['IMPORTANDO', 'IMPORTADA'].includes(s.status) && s.novoJobId)
@@ -95,11 +95,11 @@ export function ImportacaoDocumentalWizard({
   useEffect(() => {
     setAceite(false);
     setPagina(1);
-  }, [cidade, s?.hash]);
+  }, [beneficiaria, s?.hash]);
   const previa = useQuery({
-    queryKey: ['importacao-documental-previa', id, cidade, pagina, s?.hash],
-    queryFn: () => documentalApi.previa(id!, cidade, pagina),
-    enabled: !!id && !!cidade && etapa === 3,
+    queryKey: ['importacao-documental-previa', id, beneficiaria, pagina, s?.hash],
+    queryFn: () => documentalApi.previa(id!, beneficiaria, pagina),
+    enabled: !!id && !!beneficiaria && etapa === 3,
   });
   const executar = async (acao: () => Promise<unknown>) => {
     setOcupado(true);
@@ -118,8 +118,9 @@ export function ImportacaoDocumentalWizard({
   const falha = s?.status.startsWith('FALHA_');
   const importar = () =>
     executar(async () => {
-      if (!s || !aceite || !previa.data || previa.data.hash !== s.hash) return;
-      const r = await documentalApi.confirmar(s.id, cidade, previa.data.hash);
+      if (!s || !aceite || !previa.data || previa.data.hash !== s.hash ||
+          previa.data.identUnidadeBeneficiaria !== beneficiaria) return;
+      const r = await documentalApi.confirmar(s.id, beneficiaria, previa.data.hash);
       onImportar(r.jobId);
     });
   return (
@@ -135,6 +136,7 @@ export function ImportacaoDocumentalWizard({
           <DialogDescription>
             Contratação: {s?.identContratacao || 'Carregando…'}. Unidade de
             destino: {s?.unidade?.nome}{' '}
+            {s?.unidade?.codigo && `· ${s.unidade.codigo} `}
             {s?.unidade?.uasg && `(UASG ${s.unidade.uasg})`}.
           </DialogDescription>
         </DialogHeader>
@@ -228,42 +230,45 @@ export function ImportacaoDocumentalWizard({
             </p>
             <fieldset className="rounded border p-3 space-y-2">
               <legend className="px-1">
-                Marque a unidade que corresponde à sua
+                Selecione a beneficiária vinculada a este levantamento
               </legend>
               {s.cidades.map((c) => (
                 <label
-                  key={c.cidade}
+                  key={c.identUnidadeBeneficiaria ?? `${c.cidade}-${c.denominacao}`}
                   className={`flex items-center gap-3 border-b py-2 text-sm ${c.corresponde ? '' : 'text-muted-foreground'}`}
                 >
                   <input
                     type="radio"
-                    name="cidade-documental"
-                    value={c.cidade}
+                    name="beneficiaria-documental"
+                    value={c.identUnidadeBeneficiaria ?? ''}
                     disabled={!c.corresponde}
-                    checked={cidade === c.cidade}
-                    onChange={() => setCidade(c.cidade)}
+                    checked={beneficiaria === c.identUnidadeBeneficiaria}
+                    onChange={() => setBeneficiaria(c.identUnidadeBeneficiaria ?? '')}
                   />
                   <span>
-                    {c.cidade} — {c.itens} itens em {c.atas} atas
-                    {!c.corresponde && ' (outra unidade)'}
+                    {c.cidade}{c.denominacao && ` (${c.denominacao})`} · {c.itens} itens em {c.atas} atas
                   </span>
                 </label>
               ))}
             </fieldset>
-            {!s.cidades.some((c) => c.corresponde) && (
+            {!!s.pendencias?.length && (
+              <ul className="list-disc pl-5" role="alert">
+                {Array.from(new Set(s.pendencias)).map(mensagem => <li key={mensagem}>{mensagem}</li>)}
+              </ul>
+            )}
+            {!s.cidades.some((c) => c.corresponde) && !s.pendencias?.length && (
               <p role="alert">
-                Nenhuma cidade foi vinculada à UASG de destino nas atas do PNCP.
-                A importação não pode prosseguir.
+                As atas consultadas não identificaram parcelas da beneficiária de destino.
               </p>
             )}
-            <Button disabled={!cidade} onClick={() => setEtapa(3)}>
+            <Button disabled={!s.cidades.some(c => c.corresponde && c.identUnidadeBeneficiaria === beneficiaria)} onClick={() => setEtapa(3)}>
               Conferir itens da unidade
             </Button>
           </div>
         )}
         {s && etapa === 3 && (
           <div className="space-y-3">
-            <p className="font-medium">Quantitativos de {cidade}</p>
+            <p className="font-medium">Quantitativos de {s.unidade.nome}</p>
             <p className="text-sm text-muted-foreground">
               Os documentos informam as quantidades originais das atas.
               Fornecimentos já cadastrados, consumos e saldos serão preservados.
@@ -305,7 +310,9 @@ export function ImportacaoDocumentalWizard({
                                 {l.ata}
                               </a>
                             </td>
-                            <td className="p-2 min-w-64">{l.descricao}</td>
+                            <td className="p-2 min-w-64">{l.descricao}
+                              {l.textoParticipante && <div className="text-xs text-muted-foreground">{l.textoParticipante} · p. {l.pagina}</div>}
+                            </td>
                             <td className="p-2">{quantidade(l.quantidade)}</td>
                             <td className="p-2 whitespace-nowrap">
                               {dinheiro(l.valorUnitario, 5)}
@@ -377,7 +384,7 @@ export function ImportacaoDocumentalWizard({
                   await documentalApi.etapa(s.id, 'carregar');
                   setEtapa(0);
                   setAceite(false);
-                  setCidade('');
+                  setBeneficiaria('');
                 })
               }
             >

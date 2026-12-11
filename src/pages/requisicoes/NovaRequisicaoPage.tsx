@@ -41,9 +41,9 @@ export function NovaRequisicaoPage() {
   const [selectedConfig, setSelectedConfig] =
     useState<IConfigContratacao | null>(null);
 
-  const userUasg =
+  const userUnidadeId =
     typeof user?.unidade === "object"
-      ? (user.unidade as IUnidade).uasg
+      ? (user.unidade as IUnidade).identificador
       : undefined;
 
   return (
@@ -82,11 +82,11 @@ export function NovaRequisicaoPage() {
       )}
 
       {step === 2 &&
-        userUasg &&
+        userUnidadeId &&
         step1Data &&
         step1Data.destDespesa === "Outras_Obrigacoes" && (
           <Step2OutrasObrigacoes
-            userUasg={userUasg}
+            userUnidadeId={userUnidadeId}
             step1Data={step1Data}
             existingRequisicao={requisicao}
             onComplete={(req, contratacaoOob, contratoOob) => {
@@ -100,11 +100,11 @@ export function NovaRequisicaoPage() {
         )}
 
       {step === 2 &&
-        userUasg &&
+        userUnidadeId &&
         step1Data &&
         step1Data.destDespesa !== "Outras_Obrigacoes" && (
           <Step2Contratacao
-            userUasg={userUasg}
+            userUnidadeId={userUnidadeId}
             tipoRequisicao={step1Data.destDespesa}
             step1Data={step1Data}
             existingRequisicao={requisicao}
@@ -118,7 +118,7 @@ export function NovaRequisicaoPage() {
           />
         )}
 
-      {step === 2 && (!userUasg || !step1Data) && (
+      {step === 2 && (!userUnidadeId || !step1Data) && (
         <Card className="max-w-lg mx-auto">
           <CardContent className="py-10 text-center text-muted-foreground text-sm">
             Não foi possível determinar sua unidade. Tente fazer login
@@ -130,7 +130,7 @@ export function NovaRequisicaoPage() {
       {step === 3 && requisicao && selectedCompra && step1Data && (
         <Step3Itens
           selectedCompra={selectedCompra}
-          userUasg={userUasg!}
+          userUnidadeId={userUnidadeId!}
           destDespesa={step1Data.destDespesa}
           initialItems={selectedItems}
           identContratoOob={selectedContratoOob?.identificador}

@@ -117,6 +117,7 @@ Gestores de unidade e administradores preparam uma contratação sintética anua
 ### Administração
 
 - Administradores gerenciam unidades e todos os usuários.
+- Em **Unidades → Cadastrar subunidade**, o administrador informa sigla, nome, cidade, denominação para atas e unidade titular da UASG. Quando há UORG própria, a subunidade usa sua hierarquia. Sem UORG própria, a lotação usa a UORG raiz da titular.
 - Gestores de unidade administram usuários no próprio escopo e perfis delegáveis.
 - Usuários editam o próprio perfil e senha.
 - Cadastro público cria conta pendente de aprovação.
@@ -273,6 +274,22 @@ Alterar uma busca ou filtro inicia uma nova pesquisa na primeira página. Se uma
 Em **Atas → Preparação de atas**, o gestor do órgão pode conferir o histórico do pregão, validar e importar pacotes e baixar os arquivos originais de cada rodada. O backend verifica a UASG da conta. O frontend de produção usa o proxy relativo `/api` do Apache.
 
 Na rodada importada, o gestor do órgão informa o número, o início e o fim da vigência publicados para cada ata e aciona **Homologar Importação**. A barra acompanha a consolidação no servidor. A página recupera o andamento ao ser reaberta. As demais atas da rodada continuam disponíveis para homologação individual.
+
+### Importar contrato e carregar renovação
+
+Os acessos do dashboard abrem os fluxos completos em `/contratos/importar` e
+`/contratos/carregar-renovacao`. A unidade escolhida pelo administrador é
+transportada para a tela. Os demais perfis de gestão operam sua própria unidade.
+Importação posterior atende apenas contratações da Lei 14.133; renovação identifica
+o fluxo legado ou PNCP pelo cadastro da contratação.
+
+A prévia mostra período, termo, fornecedor, preços, quantidades e consumo
+informado. Zero exige declaração explícita; na renovação, o saldo anterior fica
+no histórico. Requisições enviadas precisam ser resolvidas antes da confirmação.
+O ID da tarefa/prévia no endereço permite retomar o acompanhamento ao recarregar.
+SSE usa Bearer no cabeçalho; o token não aparece no endereço. O detalhe do contrato
+exibe os períodos e marca fornecimentos substituídos. “Importar Itens” permanece
+indisponível, por ser um fluxo separado.
 
 ### Alternativa documental na importação
 

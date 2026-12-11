@@ -71,7 +71,8 @@ const novaCompraSchema = z.object({
   modalidade: z.enum(allModalidadeValues, {
     errorMap: () => ({ message: 'Selecione a modalidade' }),
   }),
-  uasgParticipante: z.string().optional(),
+  identUnidadeParticipante: z.string().optional(),
+  usarDocumentacao: z.boolean().optional(),
 })
 
 type NovaCompraFormData = z.infer<typeof novaCompraSchema>
@@ -97,7 +98,8 @@ export function NovaContratacaoPage() {
       anoContratacao: String(currentYear),
       uasgUnGestora: '',
       modalidade: undefined,
-      uasgParticipante: undefined,
+      identUnidadeParticipante: undefined,
+      usarDocumentacao: false,
     },
   })
 
@@ -113,7 +115,8 @@ export function NovaContratacaoPage() {
         anoContratacao: data.anoContratacao,
         uasgUnGestora: data.uasgUnGestora,
         modalidade: data.modalidade as ModalidadeContratacao,
-        ...(isAdmin && data.uasgParticipante ? { uasgParticipante: data.uasgParticipante } : {}),
+        ...(isAdmin && data.identUnidadeParticipante ? { identUnidadeParticipante: data.identUnidadeParticipante } : {}),
+        ...(data.amparoLegal === 'LEI_14133_2021' && data.usarDocumentacao ? { usarDocumentacao: true } : {}),
       }),
     onSuccess: (result, variables) => {
       // setQueryData atualiza o cache diretamente, sem network round-trip nem respeito ao staleTime
@@ -148,8 +151,8 @@ export function NovaContratacaoPage() {
   })
 
   const onSubmit = (data: NovaCompraFormData) => {
-    if (isAdmin && !data.uasgParticipante) {
-      form.setError('uasgParticipante', { message: 'Selecione a unidade participante' })
+    if (isAdmin && !data.identUnidadeParticipante) {
+      form.setError('identUnidadeParticipante', { message: 'Selecione a unidade participante' })
       return
     }
     mutation.mutate(data)
@@ -284,7 +287,7 @@ export function NovaContratacaoPage() {
                 {isAdmin && (
                   <FormField
                     control={form.control}
-                    name="uasgParticipante"
+                    name="identUnidadeParticipante"
                     render={({ field }) => (
                       <FormItem className="sm:col-span-2">
                         <FormLabel>Unidade Participante *</FormLabel>
@@ -296,13 +299,27 @@ export function NovaContratacaoPage() {
                           </FormControl>
                           <SelectContent>
                             {unidades.map((u) => (
-                              <SelectItem key={u.identificador} value={u.uasg}>
-                                {u.uasg} - {u.nomeAbrev || u.nome}
+                              <SelectItem key={u.identificador} value={u.identificador}>
+                                {u.uasg} · {u.codigoInstitucional || u.nomeAbrev || u.nome}{u.cidade && ` · ${u.cidade}`}
                               </SelectItem>
                             ))}
                           </SelectContent>
                         </Select>
                         <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                )}
+                {amparoLegalAtual === 'LEI_14133_2021' && (
+                  <FormField
+                    control={form.control}
+                    name="usarDocumentacao"
+                    render={({ field }) => (
+                      <FormItem className="sm:col-span-2 flex items-center gap-2 space-y-0">
+                        <FormControl>
+                          <input type="checkbox" checked={!!field.value} onChange={e => field.onChange(e.target.checked)} />
+                        </FormControl>
+                        <FormLabel>Conferir o rateio pela ata publicada</FormLabel>
                       </FormItem>
                     )}
                   />

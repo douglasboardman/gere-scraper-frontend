@@ -90,6 +90,7 @@ export function ContratacaoDetailPage() {
   const queryClient = useQueryClient();
   const { can, isAdmin } = usePermission();
   const usuario = useAuthStore((s) => s.user);
+  const [beneficiariaAdmin, setBeneficiariaAdmin] = useState("");
   const [editMode, setEditMode] = useState(false);
   const [editObjeto, setEditObjeto] = useState("");
   const [editStatus, setEditStatus] = useState("");
@@ -138,21 +139,29 @@ export function ContratacaoDetailPage() {
     enabled: !!identificador,
   });
 
-  const userUasg = usuario?.unidade?.uasg ?? null
+  const participantes = contratacao?.unidadesParticipantes?.filter(unidade => unidade.identificador) ?? []
+  const selecionada = participantes.find(unidade => unidade.identificador === beneficiariaAdmin)
+    ?? (participantes.length === 1 ? participantes[0] : undefined)
+  const userUnidadeId = isAdmin ? selecionada?.identificador : usuario?.unidade?.identificador
+  const podeAlterarObjeto = !usuario?.unidade?.identUnidadeTitular && contratacao?.ultimaImportacao?.status === "Processada"
+
 
   const { data: fornecimentosUnidade = [] } = useQuery<IFornecimento[]>({
-    queryKey: qk.fornecimentos.byContratacao(identificador!, userUasg!),
-    queryFn: () => fornecimentosApi.listarPorContratacaoUnidade(identificador!, userUasg!),
-    enabled: !!identificador && !!userUasg,
+    queryKey: qk.fornecimentos.byContratacao(identificador!, userUnidadeId!),
+    queryFn: () => fornecimentosApi.listarPorContratacaoUnidade(identificador!, userUnidadeId!),
+    enabled: !!identificador && !!userUnidadeId,
   })
 
   const contratos = isAdmin
     ? todosContratos
-    : todosContratos.filter((ct) => ct.uasgContratante === userUasg);
+    : todosContratos.filter((ct) => ct.identUnidadeResponsavel === userUnidadeId);
 
   const updateMutation = useMutation({
-    mutationFn: (data: Partial<IContratacao>) =>
-      contratacoesApi.atualizar(identificador!, data),
+    mutationFn: ({ status, ...data }: Partial<IContratacao>) =>
+      contratacoesApi.atualizar(identificador!, {
+        ...data, status,
+        ...(isAdmin && status && selecionada?.identificador ? { identUnidadeBeneficiaria: selecionada.identificador } : {}),
+      }),
     onSuccess: () => {
       toast.success("Contratação atualizada com sucesso.");
       queryClient.invalidateQueries({ queryKey: qk.contratacoes.detail(identificador!) });
@@ -168,7 +177,7 @@ export function ContratacaoDetailPage() {
     },
   });
 
-  const efetiveStatus = contratacao?.statusParticipacao ?? contratacao?.ultimaImportacao?.status;
+  const efetiveStatus = isAdmin ? selecionada?.status : contratacao?.statusParticipacao ?? contratacao?.ultimaImportacao?.status;
 
   const handleEdit = () => {
     setEditObjeto(contratacao?.objeto ?? "");
@@ -178,8 +187,8 @@ export function ContratacaoDetailPage() {
 
   const handleSave = () => {
     const payload: Partial<IContratacao> = {};
-    if (contratacao?.ultimaImportacao?.status === "Processada") payload.objeto = editObjeto;
-    if (editStatus) (payload as Record<string, unknown>).status = editStatus;
+    if (podeAlterarObjeto) payload.objeto = editObjeto;
+    if (editStatus && editStatus !== efetiveStatus) payload.status = editStatus as IContratacao["status"];
     updateMutation.mutate(payload);
   };
 
@@ -289,6 +298,18 @@ export function ContratacaoDetailPage() {
                 <Field label="Nº Edital">{contratacao.numEdital || "—"}</Field>
                 <Field label="Vigência Início">{formatDate(contratacao.iniVigencia)}</Field>
                 <Field label="Vigência Fim">{formatDate(contratacao.fimVigencia)}</Field>
+                {isAdmin && participantes.length > 0 && (
+                  <Field label="Unidade participante">
+                    <Select value={selecionada?.identificador ?? ""} onValueChange={setBeneficiariaAdmin} disabled={editMode}>
+                      <SelectTrigger><SelectValue placeholder="Selecione uma unidade" /></SelectTrigger>
+                      <SelectContent>
+                        {participantes.map(u => (
+                          <SelectItem key={u.identificador!} value={u.identificador!}>{u.uasg} · {u.codigoInstitucional ?? u.nome}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </Field>
+                )}
                 <Field label="Status">
                   {editMode ? (
                     <Select value={editStatus} onValueChange={setEditStatus}>
@@ -307,7 +328,7 @@ export function ContratacaoDetailPage() {
                 </Field>
                 <div className="col-span-2 md:col-span-3">
                   <span className="text-xs text-muted-foreground uppercase tracking-wide">Objeto</span>
-                  {editMode && contratacao.ultimaImportacao?.status === "Processada" ? (
+                  {editMode && podeAlterarObjeto ? (
                     <Textarea
                       className="mt-1"
                       rows={4}

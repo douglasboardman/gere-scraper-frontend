@@ -19,6 +19,18 @@ export const unidadesApi = {
     return data
   },
 
+  async criarSubunidade(unidade: {
+    identUnidadeTitular: string
+    codigoInstitucional: string
+    nome: string
+    cidade: string
+    nomeReferenciaAta: string
+    codUorg?: string
+  }): Promise<IUnidade> {
+    const { data } = await apiClient.post<IUnidade>('/unidades/subunidades', unidade)
+    return data
+  },
+
   async atualizar(
     identificador: string,
     unidadeData: Partial<Pick<IUnidade, 'nome' | 'nomeAbrev' | 'localidade'>>,

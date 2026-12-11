@@ -18,13 +18,13 @@ export const fornecimentosApi = {
     return data
   },
 
-  async listarPorUnidade(uasg: string): Promise<IFornecimento[]> {
-    const { data } = await apiClient.get<IFornecimento[]>(`/fornecimentos/unidade/${uasg}`)
+  async listarPorUnidade(identUnidade: string): Promise<IFornecimento[]> {
+    const { data } = await apiClient.get<IFornecimento[]>(`/fornecimentos/unidade/${encodeURIComponent(identUnidade)}`)
     return data
   },
 
-  async listarPorContratacaoUnidade(identContratacao: string, uasg: string): Promise<IFornecimento[]> {
-    const { data } = await apiClient.get<IFornecimento[]>(`/fornecimentos/contratacao/${encodeURIComponent(identContratacao)}/unidade/${uasg}`)
+  async listarPorContratacaoUnidade(identContratacao: string, identUnidade: string): Promise<IFornecimento[]> {
+    const { data } = await apiClient.get<IFornecimento[]>(`/fornecimentos/contratacao/${encodeURIComponent(identContratacao)}/unidade/${encodeURIComponent(identUnidade)}`)
     return data
   },
 

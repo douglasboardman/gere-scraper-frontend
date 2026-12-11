@@ -178,13 +178,13 @@ interface AddItemsDialogProps {
   onOpenChange: (v: boolean) => void
   existingItems: IItemRequisicao[]
   contratacaoIdStr: string | null
-  userUasg: string
+  userUnidadeId: string
   requisicaoIdentificador: string
   onSaved: () => void
 }
 
 function AddItemsDialog({
-  open, onOpenChange, existingItems, contratacaoIdStr, userUasg, requisicaoIdentificador, onSaved,
+  open, onOpenChange, existingItems, contratacaoIdStr, userUnidadeId, requisicaoIdentificador, onSaved,
 }: AddItemsDialogProps) {
   const [newItems, setNewItems] = useState<Map<string, NewItemEntry>>(new Map())
   const [expandedId, setExpandedId] = useState<string | null>(null)
@@ -192,12 +192,12 @@ function AddItemsDialog({
   const [catalogSearch, setCatalogSearch] = useState('')
 
   const { data: fornecimentos = [], isLoading: loadingForn, isFetching: atualizandoForn, isError: erroFornecimentos } = useQuery({
-    queryKey: qk.fornecimentos.analise(contratacaoIdStr, userUasg),
+    queryKey: qk.fornecimentos.analise(contratacaoIdStr, userUnidadeId),
     queryFn: () =>
       contratacaoIdStr
-        ? fornecimentosApi.listarPorContratacaoUnidade(contratacaoIdStr, userUasg)
-        : fornecimentosApi.listarPorUnidade(userUasg),
-    enabled: open && !!userUasg,
+        ? fornecimentosApi.listarPorContratacaoUnidade(contratacaoIdStr, userUnidadeId)
+        : fornecimentosApi.listarPorUnidade(userUnidadeId),
+    enabled: open && !!userUnidadeId,
     staleTime: 0,
   })
 
@@ -520,7 +520,7 @@ function FormularioAnalise({ id, requisicao }: { id: string; requisicao: IRequis
   const valorTotal = itensRequisicao.reduce((sum, i) => sum + (i.valTotal ?? 0), 0)
   const unidade = typeof requisicao.identUnidade === 'string' ? null : (requisicao.identUnidade as IUnidade)
   const uorg = requisicao.uorg as IUorg | undefined
-  const userUasg = unidade?.uasg ?? ''
+  const userUnidadeId = unidade?.identificador ?? ''
   const isAutor = requisicao.identRequisitante === user?.id
   const podeEditarItens =
     !isAutor &&
@@ -850,7 +850,7 @@ function FormularioAnalise({ id, requisicao }: { id: string; requisicao: IRequis
           onOpenChange={setAddItemsOpen}
           existingItems={itensRequisicao}
           contratacaoIdStr={contratacaoIdStr}
-          userUasg={userUasg}
+          userUnidadeId={userUnidadeId}
           requisicaoIdentificador={requisicao.identificador}
           onSaved={invalidateItems}
         />

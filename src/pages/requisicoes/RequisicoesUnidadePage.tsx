@@ -90,17 +90,17 @@ export function RequisicoesUnidadePage() {
   })
 
   // Determina a UASG usada para buscar contratações no modal
-  const uasgParaContratacoes = useMemo(() => {
+  const unidadeParaContratacoes = useMemo(() => {
     if (isAdmin && pendingFilters.unidadeId) {
-      return unidades.find((u) => u.identificador === pendingFilters.unidadeId)?.uasg ?? ''
+      return unidades.find((u) => u.identificador === pendingFilters.unidadeId)?.identificador ?? ''
     }
-    return user?.unidade?.uasg ?? ''
-  }, [isAdmin, pendingFilters.unidadeId, unidades, user?.unidade?.uasg])
+    return user?.unidade?.identificador ?? ''
+  }, [isAdmin, pendingFilters.unidadeId, unidades, user?.unidade?.identificador])
 
   const { data: contratacoes = [] } = useQuery({
-    queryKey: qk.contratacoes.filtro(uasgParaContratacoes),
-    queryFn: () => contratacoesApi.listarPorUasg(uasgParaContratacoes),
-    enabled: filterModalOpen && !!pendingFilters.destDespesa && !!uasgParaContratacoes,
+    queryKey: qk.contratacoes.filtro(unidadeParaContratacoes),
+    queryFn: () => contratacoesApi.listarPorUnidade(unidadeParaContratacoes),
+    enabled: filterModalOpen && !!pendingFilters.destDespesa && !!unidadeParaContratacoes,
   })
 
   // Usuários disponíveis para o filtro de requisitante

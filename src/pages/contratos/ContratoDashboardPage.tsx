@@ -142,7 +142,7 @@ export function ContratoDashboardPage() {
   const activeCacheSyncJobId = useAuthStore((s) => s.activeCacheSyncJobId)
   const setActiveCacheSyncJobId = useAuthStore((s) => s.setActiveCacheSyncJobId)
   const { isAdmin, isGestorUnidade, isGestorContratacoes, isGestorContratos } = usePermission()
-  const isGestaoContratos = isGestorUnidade || isGestorContratacoes || isGestorContratos
+  const isGestaoContratos = isAdmin || isGestorUnidade || isGestorContratacoes || isGestorContratos
   const podeAtualizarCache = isAdmin || isGestorUnidade || isGestorContratos
 
   const [selectedUnidade, setSelectedUnidade] = useState<IUnidade | null>(() => {
@@ -308,7 +308,7 @@ export function ContratoDashboardPage() {
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-base">Contratos — Vigência</CardTitle>
-            <CardDescription>Ordenado por vencimento (decrescente)</CardDescription>
+            <CardDescription>Ordenado por vencimento (crescente)</CardDescription>
           </CardHeader>
           <CardContent className="p-0">
             {isLoading ? (
@@ -339,7 +339,7 @@ export function ContratoDashboardPage() {
                               : 'border-green-300 bg-green-50 text-green-800'
                           }
                         >
-                          {format(parseISO(c.fimVigencia), 'dd/MM/yyyy')}
+                          {c.fimVigencia.slice(0, 10).split('-').reverse().join('/')}
                         </Badge>
                       ) : (
                         <span className="text-xs text-muted-foreground">—</span>
@@ -414,7 +414,7 @@ export function ContratoDashboardPage() {
                   accentColor="#2563eb"
                   title="Importar Contrato"
                   description="Carrega um novo contrato via API"
-                  onClick={() => navigate('/contratos/importar')}
+                  onClick={() => navigate('/contratos/importar' + (selectedUnidade ? '?identUnidade=' + encodeURIComponent(selectedUnidade.identificador) : ''))}
                 />
                 <ActionCard
                   icon={PackagePlus}
@@ -422,8 +422,9 @@ export function ContratoDashboardPage() {
                   iconBg="#7c3aed18"
                   accentColor="#7c3aed"
                   title="Importar Itens"
-                  description="Importa itens de um contrato existente"
-                  onClick={() => navigate('/contratos/importar-itens')}
+                  description="Em construção"
+                  onClick={() => {}}
+                  disabled
                 />
               </>
             )}
@@ -458,7 +459,7 @@ export function ContratoDashboardPage() {
                   accentColor="#f97316"
                   title="Carregar Renovação"
                   description="Atualiza vigência de contrato renovado"
-                  onClick={() => navigate('/contratos/carregar-renovacao')}
+                  onClick={() => navigate('/contratos/carregar-renovacao' + (selectedUnidade ? '?identUnidade=' + encodeURIComponent(selectedUnidade.identificador) : ''))}
                   className={podeAtualizarCache ? '' : 'sm:col-span-3'}
                 />
               </div>

@@ -25,8 +25,8 @@ export const contratacoesApi = {
     return data
   },
 
-  async listarPorUasg(uasg: string): Promise<IContratacao[]> {
-    const { data } = await apiClient.get<IContratacao[]>(`/contratacoes/unidade/${uasg}`)
+  async listarPorUnidade(identUnidade: string): Promise<IContratacao[]> {
+    const { data } = await apiClient.get<IContratacao[]>(`/contratacoes/unidade/${encodeURIComponent(identUnidade)}`)
     return data
   },
 
@@ -45,9 +45,9 @@ export const contratacoesApi = {
     return result
   },
 
-  async deletar(identificador: string, uasgParticipante?: string): Promise<void> {
+  async deletar(identificador: string, identUnidadeBeneficiaria?: string): Promise<void> {
     await apiClient.delete(`/contratacoes/${encodeURIComponent(identificador)}`, {
-      data: uasgParticipante ? { uasgParticipante } : undefined,
+      data: identUnidadeBeneficiaria ? { identUnidadeBeneficiaria } : undefined,
     })
   },
 }

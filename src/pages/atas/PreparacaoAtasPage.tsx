@@ -86,6 +86,14 @@ export function PreparacaoAtasPage() {
               {previa.atas} ata(s), {previa.itens} item(ns),{' '}
               {previa.participantes} unidade(s) participante(s).
             </p>
+            {!!previa.pendenciasRateio?.length && (
+              <div className="space-y-1" role="alert">
+                <p>Confira o rateio destas participações antes de homologar a ata.</p>
+                <ul className="list-disc pl-5">
+                  {previa.pendenciasRateio.map((mensagem) => <li key={mensagem}>{mensagem}</li>)}
+                </ul>
+              </div>
+            )}
             <details>
               <summary>Conferir itens do pacote</summary>
               <table className="w-full text-left text-sm">

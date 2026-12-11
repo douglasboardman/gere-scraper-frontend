@@ -1,3 +1,4 @@
+import { ContratoPeriodos } from './ContratoPeriodos'
 import { useListState } from '@/hooks/useListState'
 import { useBackNavigation } from '@/hooks/useBackNavigation'
 import { useState } from 'react'
@@ -364,7 +365,7 @@ export function ContratoDetailPage() {
                             ? formatCurrency(f.valorUnitario ?? f.valUnitHomologado ?? 0)
                             : '—'}
                         </TableCell>
-                        <TableCell><StatusBadge status={f.status} /></TableCell>
+                        <TableCell><StatusBadge status={f.status} />{(f as any).superadoEm && <span className="block text-xs text-muted-foreground">Substituído por renovação</span>}</TableCell>
                         <TableCell className="text-right">
                           <Button
                             variant="ghost"
@@ -385,6 +386,7 @@ export function ContratoDetailPage() {
           </Card>
         </TabsContent>
       </Tabs>
+      <ContratoPeriodos id={contrato.identificador} />
       <UnsavedChangesDialog
         open={isDialogOpen}
         onNavigate={handleNavigate}

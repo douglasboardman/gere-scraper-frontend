@@ -13,7 +13,7 @@ import type { IContratoOob, IRequisicao, IContratacao } from '@/types'
 const anoAtual = String(new Date().getFullYear())
 
 interface Step2OutrasObrigacoesProps {
-  userUasg: string
+  userUnidadeId: string
   step1Data: { destDespesa: 'Material' | 'Servico' | 'Outras_Obrigacoes'; justificativa: string; observacoes?: string }
   existingRequisicao: IRequisicao | null
   onComplete: (req: IRequisicao, contratacaoOob: IContratacao, contratoOob: IContratoOob) => void
@@ -21,7 +21,7 @@ interface Step2OutrasObrigacoesProps {
 }
 
 export function Step2OutrasObrigacoes({
-  userUasg,
+  userUnidadeId,
   step1Data,
   existingRequisicao,
   onComplete,
@@ -30,7 +30,7 @@ export function Step2OutrasObrigacoes({
   const [selectedContratoId, setSelectedContratoId] = useState<string | null>(null)
 
   const { data: oob, isLoading } = useQuery({
-    queryKey: qk.oob.wizard(userUasg, Number(anoAtual)),
+    queryKey: qk.oob.wizard(userUnidadeId, Number(anoAtual)),
     queryFn: () => outrasObrigacoesApi.buscarWizard(anoAtual),
   })
 

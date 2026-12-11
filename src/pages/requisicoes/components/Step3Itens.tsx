@@ -39,7 +39,7 @@ import { useQtdValorMap } from "../hooks/useQtdValorToggle";
 
 interface Step3ItensProps {
   selectedCompra: IContratacao;
-  userUasg: string;
+  userUnidadeId: string;
   destDespesa: "Material" | "Servico" | "Outras_Obrigacoes";
   initialItems: Map<string, SelectedItemEntry>;
   identContratoOob?: string;
@@ -50,7 +50,7 @@ interface Step3ItensProps {
 
 export function Step3Itens({
   selectedCompra,
-  userUasg,
+  userUnidadeId,
   destDespesa,
   initialItems,
   identContratoOob,
@@ -85,7 +85,7 @@ export function Step3Itens({
     staleTime: 0,
     queryKey: qk.fornecimentos.wizard(
       selectedCompra.identificador,
-      userUasg,
+      userUnidadeId,
       identContratoOob,
     ),
     queryFn: () =>
@@ -96,7 +96,7 @@ export function Step3Itens({
           })
         : fornecimentosApi.listarPorContratacaoUnidade(
             selectedCompra.identificador,
-            userUasg,
+            userUnidadeId,
           ),
   });
 

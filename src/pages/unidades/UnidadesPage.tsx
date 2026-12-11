@@ -13,6 +13,7 @@ import { PageHeader } from '@/components/shared/PageHeader'
 import { DataTable } from '@/components/shared/DataTable'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import {
   Dialog,
   DialogContent,
@@ -44,6 +45,7 @@ export function UnidadesPage() {
   const { can } = usePermission()
   const queryClient = useQueryClient()
   const [dialogOpen, setDialogOpen] = useState(false)
+  const [subunidadeOpen, setSubunidadeOpen] = useState(false)
 
   const { data: unidades = [], isLoading } = useQuery({
     queryKey: qk.unidades.all,
@@ -71,12 +73,30 @@ export function UnidadesPage() {
     },
   })
 
+  const criarSubunidade = useMutation({
+    mutationFn: unidadesApi.criarSubunidade,
+    onSuccess: () => {
+      toast.success('Subunidade cadastrada.')
+      queryClient.invalidateQueries({ queryKey: qk.unidades.all })
+      queryClient.invalidateQueries({ queryKey: qk.auth.unidades })
+      setSubunidadeOpen(false)
+    },
+    onError: (error: unknown) => toast.error(getApiErrorMessage(error, 'Erro ao cadastrar subunidade.')),
+  })
+
   const columns: ColumnDef<IUnidade, unknown>[] = [
     {
       accessorKey: 'uasg',
       header: 'UASG',
       cell: ({ row }) => (
-        <span className="font-mono text-sm font-medium">{row.original.uasg}</span>
+        <span className="text-sm">
+          <span className="font-mono font-medium">{row.original.uasg}</span>
+          {row.original.identUnidadeTitular && (
+            <span className="block text-xs text-muted-foreground">
+              Compartilhada com {unidades.find(u => u.identificador === row.original.identUnidadeTitular)?.nomeAbrev ?? 'a titular'}
+            </span>
+          )}
+        </span>
       ),
     },
     {
@@ -127,10 +147,13 @@ export function UnidadesPage() {
         subtitle="Unidades gestoras e participantes cadastradas"
         actions={
           can('manage:unidades') ? (
-            <Button onClick={() => setDialogOpen(true)}>
-              <Plus className="h-4 w-4" />
-              Cadastrar Unidade
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" onClick={() => setSubunidadeOpen(true)}>Cadastrar subunidade</Button>
+              <Button onClick={() => setDialogOpen(true)}>
+                <Plus className="h-4 w-4" />
+                Cadastrar unidade
+              </Button>
+            </div>
           ) : undefined
         }
       />
@@ -206,6 +229,62 @@ export function UnidadesPage() {
               </DialogFooter>
             </form>
           </Form>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={subunidadeOpen} onOpenChange={setSubunidadeOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Cadastrar subunidade</DialogTitle>
+            <DialogDescription>A subunidade utiliza a UASG da unidade titular selecionada.</DialogDescription>
+          </DialogHeader>
+          <form className="space-y-4" onSubmit={(event) => {
+            event.preventDefault()
+            const dados = new FormData(event.currentTarget)
+            const valor = (nome: string) => String(dados.get(nome) ?? '').trim()
+            criarSubunidade.mutate({
+              identUnidadeTitular: valor('titular'), codigoInstitucional: valor('codigo'),
+              nome: valor('nome'), cidade: valor('cidade'), nomeReferenciaAta: valor('nomeAta'),
+              codUorg: valor('uorg') || undefined,
+            })
+          }}>
+            <div className="space-y-2">
+              <Label htmlFor="subunidade-titular">Titular da UASG</Label>
+              <select id="subunidade-titular" name="titular" defaultValue="" required className="h-10 w-full rounded-md border bg-background px-3 text-sm">
+                <option value="" disabled>Selecione uma unidade titular</option>
+                {unidades.filter(u => !u.identUnidadeTitular).map(u => (
+                  <option key={u.identificador} value={u.identificador}>{u.uasg} · {u.nomeAbrev || u.nome}</option>
+                ))}
+              </select>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-2">
+                <Label htmlFor="subunidade-codigo">Sigla</Label>
+                <Input id="subunidade-codigo" name="codigo" required className="uppercase" placeholder="STG" />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="subunidade-uorg">Código UORG (opcional)</Label>
+                <Input id="subunidade-uorg" name="uorg" inputMode="numeric" pattern="[0-9]{1,9}" />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="subunidade-nome">Nome</Label>
+              <Input id="subunidade-nome" name="nome" maxLength={180} required />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="subunidade-cidade">Cidade</Label>
+              <Input id="subunidade-cidade" name="cidade" maxLength={150} required />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="subunidade-nome-ata">Denominação para atas</Label>
+              <Input id="subunidade-nome-ata" name="nomeAta" maxLength={180} required />
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" disabled={criarSubunidade.isPending} onClick={() => setSubunidadeOpen(false)}>Cancelar</Button>
+              <Button type="submit" disabled={criarSubunidade.isPending}>
+                {criarSubunidade.isPending ? 'Gravando…' : 'Cadastrar'}
+              </Button>
+            </DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
     </div>

@@ -39,7 +39,7 @@ export function ContratacoesPage() {
   const user = useAuthStore((s) => s.user)
   const queryClient = useQueryClient()
   const [deleteId, setDeleteId] = useState<string | null>(null)
-  const [selectedUasg, setSelectedUasg] = useState<string>('')
+  const [selectedUnidade, setSelectedUnidade] = useState<string>('')
   const [statusFilter, setStatusFilter] = useListState<string>('statusFilter', 'all')
 
   const { data: compras = [], isLoading } = useQuery({
@@ -55,19 +55,20 @@ export function ContratacoesPage() {
 
   const deleteTarget = compras.find((c) => c.identificador === deleteId)
   const participanteOptions = useMemo(() => {
-    const uasgs = deleteTarget?.uasgsParticipantes ?? []
-    const nomeMap = new Map(unidades.map((u) => [u.uasg, u.nome]))
-    return uasgs.map((uasg) => ({ uasg, label: `${uasg} - ${nomeMap.get(uasg) ?? uasg}` }))
+    const participantes = deleteTarget?.unidadesParticipantes ?? []
+    if (participantes.length) return participantes.flatMap(p => p.identificador
+      ? [{ identificador: p.identificador, label: `${p.uasg} · ${p.codigoInstitucional ?? p.nome ?? p.identificador}` }] : [])
+    return unidades.map(u => ({ identificador: u.identificador, label: `${u.uasg} · ${u.nomeAbrev || u.nome}` }))
   }, [deleteTarget, unidades])
 
   const deleteMutation = useMutation({
-    mutationFn: ({ identificador, uasg }: { identificador: string; uasg?: string }) =>
-      contratacoesApi.deletar(identificador, uasg),
+    mutationFn: ({ identificador, unidade }: { identificador: string; unidade?: string }) =>
+      contratacoesApi.deletar(identificador, unidade),
     onSuccess: () => {
       toast.success('Contratação excluída com sucesso.')
       queryClient.invalidateQueries({ queryKey: qk.contratacoes.all })
       setDeleteId(null)
-      setSelectedUasg('')
+      setSelectedUnidade('')
     },
     onError: (error: unknown) => {
       toast.error(getApiErrorMessage(error, 'Erro ao excluir contratação.'))
@@ -256,34 +257,31 @@ export function ContratacoesPage() {
         isLoading={deleteMutation.isPending}
         onConfirm={() => {
           if (!deleteId) return
-          const uasg = isAdmin ? selectedUasg : user?.unidade?.uasg
-          if (!uasg) {
-            toast.error('Selecione a UASG participante.')
+          const unidade = isAdmin ? selectedUnidade : user?.unidade?.identificador
+          if (!unidade) {
+            toast.error('Selecione a unidade participante.')
             return
           }
-          deleteMutation.mutate({ identificador: deleteId, uasg })
+          deleteMutation.mutate({ identificador: deleteId, unidade })
         }}
-        onCancel={() => { setDeleteId(null); setSelectedUasg('') }}
+        onCancel={() => { setDeleteId(null); setSelectedUnidade('') }}
       >
         <div className="flex items-start gap-3 rounded-md border border-amber-300 bg-amber-50 p-3 text-amber-800">
           <TriangleAlert className="mt-0.5 h-10 w-10 shrink-0 text-amber-500" />
           <p className="text-sm leading-relaxed">
-            <strong>Atenção:</strong> Esta operação excluirá todas as atas, itens e fornecimentos ligados à contratação.
-            Apenas os registros de fornecedores importados na inclusão da contratacao permanecerão na base de dados.
-            <br /><br />
-            <strong>Esta ação não pode ser desfeita.</strong>
+            Esta operação remove os dados da participação selecionada. A exclusão integral exige um administrador e a ausência de outras unidades participantes.
           </p>
         </div>
         {isAdmin && (
           <div className="mt-3">
-            <label className="text-sm font-medium mb-1.5 block">UASG Participante</label>
-            <Select value={selectedUasg} onValueChange={setSelectedUasg}>
+            <label className="text-sm font-medium mb-1.5 block">Unidade participante</label>
+            <Select value={selectedUnidade} onValueChange={setSelectedUnidade}>
               <SelectTrigger>
-                <SelectValue placeholder="Selecione a UASG participante" />
+                <SelectValue placeholder="Selecione a unidade participante" />
               </SelectTrigger>
               <SelectContent>
                 {participanteOptions.map((p) => (
-                  <SelectItem key={p.uasg} value={p.uasg}>{p.label}</SelectItem>
+                  <SelectItem key={p.identificador} value={p.identificador}>{p.label}</SelectItem>
                 ))}
               </SelectContent>
             </Select>

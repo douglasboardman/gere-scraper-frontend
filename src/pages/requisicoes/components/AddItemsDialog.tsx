@@ -30,7 +30,7 @@ interface AddItemsDialogProps {
   onOpenChange: (v: boolean) => void
   existingItems: IItemRequisicao[]
   contratacaoIdStr: string | null
-  userUasg: string
+  userUnidadeId: string
   requisicaoIdentificador: string
   onSaved: () => void
 }
@@ -40,7 +40,7 @@ export function AddItemsDialog({
   onOpenChange,
   existingItems,
   contratacaoIdStr,
-  userUasg,
+  userUnidadeId,
   requisicaoIdentificador,
   onSaved,
 }: AddItemsDialogProps) {
@@ -50,12 +50,12 @@ export function AddItemsDialog({
   const [catalogSearch, setCatalogSearch] = useState('')
 
   const { data: fornecimentos = [], isLoading: loadingForn, isFetching: atualizandoForn, isError: erroFornecimentos } = useQuery({
-    queryKey: qk.fornecimentos.addItems(contratacaoIdStr, userUasg),
+    queryKey: qk.fornecimentos.addItems(contratacaoIdStr, userUnidadeId),
     queryFn: () =>
       contratacaoIdStr
-        ? fornecimentosApi.listarPorContratacaoUnidade(contratacaoIdStr, userUasg)
-        : fornecimentosApi.listarPorUnidade(userUasg),
-    enabled: open && !!userUasg,
+        ? fornecimentosApi.listarPorContratacaoUnidade(contratacaoIdStr, userUnidadeId)
+        : fornecimentosApi.listarPorUnidade(userUnidadeId),
+    enabled: open && !!userUnidadeId,
     staleTime: 0,
   })
 

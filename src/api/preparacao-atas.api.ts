@@ -39,6 +39,7 @@ export interface PreviaPacote {
   atas: number
   itens: number
   participantes: number
+  pendenciasRateio?: string[]
   repetido: boolean
   detalhes: {
     item: string

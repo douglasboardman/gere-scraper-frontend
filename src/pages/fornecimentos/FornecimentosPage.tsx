@@ -22,7 +22,7 @@ export function FornecimentosPage() {
   const { can, isGestorUnidade, isGestorContratacoes } = usePermission();
   const user = useAuthStore((s) => s.user);
   const isGestorUnidadeOrContratacoes = isGestorUnidade || isGestorContratacoes;
-  const userUasg = user?.unidade?.uasg ?? null;
+  const userUnidadeId = user?.unidade?.identificador ?? null;
   const [searchParams] = useSearchParams();
   const idItemParam = searchParams.get("identItem") ?? undefined;
   const idFornecedorParam = searchParams.get("identFornecedor") ?? undefined;
@@ -85,22 +85,22 @@ export function FornecimentosPage() {
   };
 
   const contratacaoIdsComParticipacao = useMemo(() => {
-    if (!userUasg || !isGestorUnidadeOrContratacoes) return null;
+    if (!userUnidadeId || !isGestorUnidadeOrContratacoes) return null;
     const ids = new Set<string>();
     for (const f of fornecimentos) {
-      if (f.uasgUnParticipante === userUasg) {
+      if (f.identUnidadeBeneficiaria === userUnidadeId) {
         const c = getContratacaoFromItem(f.identItem);
         if (c?.identificador) ids.add(c.identificador);
       }
     }
     return ids;
-  }, [fornecimentos, userUasg, isGestorUnidadeOrContratacoes]);
+  }, [fornecimentos, userUnidadeId, isGestorUnidadeOrContratacoes]);
 
   const fornecimentosFiltrados = fornecimentos
     .filter((f) => {
-      if (isGestorUnidadeOrContratacoes && userUasg) {
+      if (isGestorUnidadeOrContratacoes && userUnidadeId) {
         if (apenasMinhaUnidade) {
-          if (f.uasgUnParticipante !== userUasg) return false;
+          if (f.identUnidadeBeneficiaria !== userUnidadeId) return false;
         } else if (contratacaoIdsComParticipacao) {
           const c = getContratacaoFromItem(f.identItem);
           if (c && !contratacaoIdsComParticipacao.has(c.identificador)) return false;
@@ -363,7 +363,7 @@ export function FornecimentosPage() {
               />
               De Contrato
             </label>
-            {isGestorUnidadeOrContratacoes && userUasg && (
+            {isGestorUnidadeOrContratacoes && userUnidadeId && (
               <label className="flex flex-1 items-center gap-2 cursor-pointer select-none h-9 px-3 rounded-md border bg-background text-sm">
                 <input
                   type="checkbox"

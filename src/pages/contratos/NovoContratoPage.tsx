@@ -1,11 +1,14 @@
 import { useNavigate } from 'react-router-dom'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { toast } from 'sonner'
 import { ArrowLeft } from 'lucide-react'
 import { contratosApi } from '@/api/contratos.api'
+import { unidadesApi } from '@/api/unidades.api'
+import { useAuthStore } from '@/store/auth.store'
+import { qk } from '@/lib/query-keys'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -23,6 +26,7 @@ const schema = z.object({
   identContratacao: z.string().min(1, 'Identificador da contratação é obrigatório'),
   numContrato: z.string().min(1, 'Número do contrato é obrigatório'),
   uasgContratante: z.string().min(1, 'UASG contratante é obrigatória'),
+  identUnidadeResponsavel: z.string().optional(),
   unGestoraOrigemContrato: z.string().optional(),
   cnpjContratado: z.string().min(14, 'CNPJ inválido'),
   objeto: z.string().optional(),
@@ -37,13 +41,19 @@ type FormData = z.infer<typeof schema>
 
 export function NovoContratoPage() {
   const navigate = useNavigate()
+  const usuario = useAuthStore(state => state.user)
+  const isAdmin = usuario?.role === 'admin'
+  const { data: unidades = [] } = useQuery({
+    queryKey: qk.unidades.all, queryFn: unidadesApi.listar, enabled: isAdmin,
+  })
 
   const form = useForm<FormData>({
     resolver: zodResolver(schema),
     defaultValues: {
       identContratacao: '',
       numContrato: '',
-      uasgContratante: '',
+      uasgContratante: isAdmin ? '' : usuario?.unidade?.uasg ?? '',
+      identUnidadeResponsavel: '',
       unGestoraOrigemContrato: '',
       cnpjContratado: '',
       objeto: '',
@@ -61,6 +71,7 @@ export function NovoContratoPage() {
         identContratacao: data.identContratacao,
         numContrato: data.numContrato,
         uasgContratante: data.uasgContratante,
+        identUnidadeResponsavel: data.identUnidadeResponsavel || undefined,
         unGestoraOrigemContrato: data.unGestoraOrigemContrato || undefined,
         cnpjContratado: data.cnpjContratado.replace(/\D/g, ''),
         objeto: data.objeto || undefined,
@@ -122,13 +133,37 @@ export function NovoContratoPage() {
                     </FormItem>
                   )}
                 />
+                {isAdmin && (
+                  <FormField
+                    control={form.control}
+                    name="identUnidadeResponsavel"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Unidade responsável</FormLabel>
+                        <FormControl>
+                          <select className="h-10 w-full rounded-md border bg-background px-3 text-sm" required
+                            {...field} onChange={event => {
+                              field.onChange(event.target.value)
+                              form.setValue('uasgContratante', unidades.find(u => u.identificador === event.target.value)?.uasg ?? '', { shouldValidate: true })
+                            }}>
+                            <option value="">Selecione uma unidade</option>
+                            {unidades.map(u => (
+                              <option key={u.identificador} value={u.identificador}>{u.uasg} · {u.nomeAbrev || u.nome}</option>
+                            ))}
+                          </select>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                )}
                 <FormField
                   control={form.control}
                   name="uasgContratante"
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>UASG Contratante *</FormLabel>
-                      <FormControl><Input placeholder="Ex: 158426" {...field} /></FormControl>
+                      <FormControl><Input readOnly {...field} /></FormControl>
                       <FormMessage />
                     </FormItem>
                   )}

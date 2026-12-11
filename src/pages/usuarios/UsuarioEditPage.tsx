@@ -346,7 +346,7 @@ export function UsuarioEditPage() {
                           <SelectContent>
                             {unidades.map((u) => (
                               <SelectItem key={u.identificador} value={u.identificador}>
-                                {u.nomeAbrev ?? u.nome} ({u.uasg})
+                                {u.codigoInstitucional ? `${u.codigoInstitucional} · ` : ''}{u.cidade ?? u.nomeAbrev ?? u.nome} ({u.uasg})
                               </SelectItem>
                             ))}
                           </SelectContent>

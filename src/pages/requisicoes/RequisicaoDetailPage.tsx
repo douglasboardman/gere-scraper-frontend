@@ -144,7 +144,7 @@ export function RequisicaoDetailPage() {
 
   const unidade = typeof requisicao.identUnidade === 'string' ? null : (requisicao.identUnidade as IUnidade)
   const uorg = requisicao.uorg as IUorg | undefined
-  const userUasg = unidade?.uasg ?? ''
+  const userUnidadeId = unidade?.identificador ?? ''
 
   const contratacaoObj = (() => {
     const ic = requisicao.identContratacao
@@ -483,7 +483,7 @@ export function RequisicaoDetailPage() {
           onOpenChange={setAddItemsOpen}
           existingItems={itensRequisicao}
           contratacaoIdStr={contratacaoIdStr}
-          userUasg={userUasg}
+          userUnidadeId={userUnidadeId}
           requisicaoIdentificador={requisicao.identificador}
           onSaved={() => {
             queryClient.invalidateQueries({ queryKey: qk.requisicoes.itens(requisicao.identificador) })

@@ -49,6 +49,10 @@ interface InfoCardProps {
 }
 
 function InfoCard({ requisitante, unidade, uorg, tipo, justificativa, status, identUnidade, identUorg, contratacao }: InfoCardProps) {
+  const beneficiaria = unidade
+    ? [unidade.codigoInstitucional || unidade.nomeAbrev || unidade.nome, unidade.cidade, unidade.uasg]
+        .filter(Boolean).join(' · ')
+    : String(identUnidade ?? '—')
   return (
     <div className="grid grid-cols-2 gap-x-8 gap-y-1.5 border rounded-md p-3 text-[11px]">
       <div>
@@ -58,7 +62,7 @@ function InfoCard({ requisitante, unidade, uorg, tipo, justificativa, status, id
       <div>
         <p className="text-muted-foreground uppercase font-semibold mb-0.5 text-[10px]">Unidade (UASG)</p>
         <p className="font-medium">
-          {unidade ? (unidade.nomeAbrev ?? unidade.nome) : (identUnidade as string)}
+          {beneficiaria}
         </p>
       </div>
       <div>
@@ -128,8 +132,7 @@ export function RequisicaoImprimirPage() {
     return {
       numContratacao: parts[parts.length - 2],
       anoContratacao: parts[parts.length - 1],
-      // A UASG no identificador é a gestora, inclusive em participações por adesão.
-      uasgUnGestora: /^(?:CON|OOB)-(\d{6})$/.exec(parts[0])?.[1] ?? '—',
+      uasgUnGestora: /^(?:CON|OOB)-(\d{6})$/.exec(parts[0])?.[1] ?? (raw.startsWith('OOB-') ? unidade?.uasg : null) ?? '—',
     }
   })()
 

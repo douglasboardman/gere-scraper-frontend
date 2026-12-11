@@ -23,7 +23,7 @@ import { configContratacaoApi } from "@/api/configContratacao.api";
 import { formatCurrency } from "@/lib/utils";
 
 interface Step2ContratacaoProps {
-  userUasg: string;
+  userUnidadeId: string;
   tipoRequisicao: "Material" | "Servico" | "Outras_Obrigacoes";
   step1Data: Step1Data;
   existingRequisicao: IRequisicao | null;
@@ -36,7 +36,7 @@ interface Step2ContratacaoProps {
 }
 
 export function Step2Contratacao({
-  userUasg,
+  userUnidadeId,
   tipoRequisicao,
   step1Data,
   existingRequisicao,
@@ -70,9 +70,9 @@ export function Step2Contratacao({
 
   const { data: fornecimentos = [], isLoading: loadingForn, isFetching: atualizandoFornecimentos } = useQuery({
     staleTime: 0,
-    queryKey: qk.fornecimentos.byUnidade(userUasg),
-    queryFn: () => fornecimentosApi.listarPorUnidade(userUasg),
-    enabled: !!userUasg,
+    queryKey: qk.fornecimentos.byUnidade(userUnidadeId),
+    queryFn: () => fornecimentosApi.listarPorUnidade(userUnidadeId),
+    enabled: !!userUnidadeId,
   });
 
   const fornecimentosDestDespesa = fornecimentos.filter(
@@ -174,7 +174,7 @@ export function Step2Contratacao({
       ) : fornecimentos.length === 0 ? (
         <Card>
           <CardContent className="py-16 text-center text-muted-foreground text-sm">
-            Sua unidade (UASG {userUasg}) não possui fornecimentos registrados
+            Sua unidade não possui fornecimentos registrados
             como participante.
           </CardContent>
         </Card>
